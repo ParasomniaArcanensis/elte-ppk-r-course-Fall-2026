@@ -47,11 +47,96 @@ dim(cocktails)
 The ingredients are currently in a single cell for each cocktail. It would be better to put them in separate rows. Also, the variable should be cleaned of all quantities (e.g. 1/2 oz, 2 dashes, etc.), and the indicator of alcohol content (e.g. 47.3% abv). You will need to use this cleaned table in later tasks.
 
 ```{r}
-# Separate ingredients into individual rows, discovered in previous check that "<br/>" separates the ingredients.
+# Separate ingredients into individual rows using
+# the separator identified during initial data inspection.
+
 cocktails_clean <- cocktails %>%
   separate_rows(ingredients, sep = "<br/>")
 
 cocktails_clean
+
+dim(cocktails)
+dim(cocktails_clean)
+
+# Visual inspection revealed additional separator variants
+# Separating the remaining ingredients
+cocktails_clean <- cocktails_clean %>%
+  separate_rows(ingredients, sep = "<br>|<b4/>")
+
+# Check the dimensions after the correction
+dim(cocktails_clean)
+
+# Check for remaining HTML tags
+cocktails_clean %>%
+  filter(str_detect(ingredients, "<[^>]+>")) %>%
+  select(name, ingredients)
+
+# Remove quantities and measurement units
+cocktails_clean <- cocktails_clean %>%
+  mutate(
+    ingredients = str_remove(
+      ingredients,
+      "^\\s*[0-9./ ]+\\s+(oz|drops?|dash(es)?|bsp)\\s+"
+    )
+  )
+
+# Retain proof-based specifications because they may be
+# relevant when selecting ingredients for cocktail preparation (or so I decided:)
+cocktails_clean <- cocktails_clean %>%
+  mutate(
+    ingredients = str_remove(
+      ingredients,
+      "\\s*\\([0-9.]+% abv\\)"
+    )
+  )
+
+# Inspect the cleaned dataset
+glimpse(cocktails_clean)
+
+# Check for remaining quantities, ABV indicators
+cocktails_clean %>%
+  filter(
+    str_detect(ingredients, "^\\s*[0-9]") |
+    str_detect(ingredients, "% abv") |
+    ingredients != str_squish(ingredients)
+  ) %>%
+  select(name, ingredients)
+
+# Correct spelling and encoding errors
+# and standardize inconsistent ingredient names
+cocktails_clean <- cocktails_clean %>%
+  mutate(
+    ingredients = case_when(
+      ingredients == "Luxardo Marschino" ~ "Luxardo Maraschino",
+      ingredients == "saline" ~ "saline solution",
+      ingredients == "simple" ~ "simple syrup",
+      ingredients == "white cr\u008fme de cacao" ~ "white crème de cacao",
+      ingredients == "crem de violette" ~ "crème de violette",
+      ingredients == "sugard 80-proof rum" ~ "sugared 80-proof rum",
+      TRUE ~ ingredients
+    )
+  )
+
+# Check for missing or empty ingredient names
+cocktails_clean %>%
+  filter(is.na(ingredients) | ingredients == "")
+
+# Check for duplicate ingredients within individual cocktails
+cocktails_clean %>%
+  count(name, ingredients) %>%
+  filter(n > 1)
+
+# Inspection revealed a duplicate egg white entry in Clover Club.
+# Retain only unique cocktail-ingredient combinations.
+cocktails_clean <- cocktails_clean %>%
+  distinct(name, ingredients, .keep_all = TRUE)
+
+# Final inspection of the cleaned dataset
+dim(cocktails_clean)
+
+cocktails_clean %>%
+  count(name, ingredients) %>%
+  filter(n > 1)
 ```
 
 ## 3. All ingredients in alphabetical order
