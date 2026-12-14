@@ -183,7 +183,20 @@ cocktails_clean %>%
 What are the 10 most frequently used ingredients? If there are ties, you can list more than 10.
 
 ```{r}
+# Assign fractional weights to alternative ingredients (my professional decision)
+cocktails_clean %>%
+  mutate(
+    weight = if_else(
+      ingredients == "clarified lime juice or champagne acid",
+      0.5,
+      1
+    )
+  ) %>%
+  separate_rows(ingredients, sep = " or ") %>%
+  count(ingredients, wt = weight) %>%
+  slice_max(order_by = n, n = 10, with_ties = TRUE)
 
+#Fractional weighting did not affect the top 10 ranking... :(
 ```
 
 ## 6. Which cocktail(s) has/have the most ingredients?
