@@ -218,7 +218,17 @@ cocktails_clean %>%
 Count all cocktails with only one ingredient, and
 
 ```{r}
+# Identify ingredients used in only one cocktail
+rare_ingredients <- cocktails_clean %>%
+  separate_rows(ingredients, sep = " or ") %>%
+  distinct(name, ingredients) %>%
+  count(ingredients) %>%
+  filter(n == 1)
 
+# Count the number of rare ingredients
+nrow(rare_ingredients)
+
+# There are 23 ingredients used in only one cocktail.
 ```
 
 ## 8. Which cocktail has an ingredient that is only used in one cocktail?
