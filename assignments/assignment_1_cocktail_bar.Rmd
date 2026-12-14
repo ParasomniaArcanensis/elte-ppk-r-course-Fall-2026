@@ -234,13 +234,24 @@ nrow(rare_ingredients)
 ## 8. Which cocktail has an ingredient that is only used in one cocktail?
 
 ```{r}
-
+# Identify cocktails containing rare ingredients
+rare_cocktails <- cocktails_clean %>%
+  separate_rows(ingredients, sep = " or ") %>%
+  filter(ingredients %in% rare_ingredients$ingredients) %>%
+  distinct(name) %>%
+  arrange(name) %>%
+  print(n = Inf)
 ```
 
 ## 9. What are the cocktails without rare ingredients?
 
 ```{r}
-  
+ # Identify cocktails without rare ingredients
+cocktails_clean %>%
+  distinct(name) %>%
+  filter(!name %in% rare_cocktails$name) %>%
+  arrange(name) %>%
+  print(n = Inf)
 ```
 
 ## 10. Create a cheat sheet for the bartender!
