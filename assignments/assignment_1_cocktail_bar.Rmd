@@ -267,7 +267,22 @@ tribble(~name, ~Lime, ~`White rum`, ~`Cane sugar`, ~`Coca-cola`, ~Mint, ~Soda,
 ```
 
 ```{r}
+# Create a bartender matrix showing ingredient presence
 
+bartender_matrix <- cocktails_clean %>%
+  select(name, ingredients) %>%
+  separate_rows(ingredients, sep = " or ") %>%
+  distinct() %>%
+  mutate(present = "X") %>%
+  pivot_wider(
+    names_from = ingredients,
+    values_from = present,
+    values_fill = "",
+    names_sort = TRUE
+  ) %>%
+  arrange(name)
+
+bartender_matrix
 ```
 
 
