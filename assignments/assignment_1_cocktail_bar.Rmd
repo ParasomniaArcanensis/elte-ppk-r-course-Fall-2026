@@ -196,7 +196,7 @@ cocktails_clean %>%
   count(ingredients, wt = weight) %>%
   slice_max(order_by = n, n = 10, with_ties = TRUE)
 
-#Fractional weighting did not affect the top 10 ranking... :(
+# Fractional weighting did not affect the top 10 ranking... :(
 ```
 
 ## 6. Which cocktail(s) has/have the most ingredients?
@@ -204,7 +204,13 @@ cocktails_clean %>%
 Count the number of ingredients and filter all the cocktails that has that many.
 
 ```{r}
+# Counting the occurrence of names as they all have individual rows for ingredients
+cocktails_clean %>%
+  count(name) %>%
+  slice_max(order_by = n, n=1)
 
+# It actually seems like that there are 5 winners, all need (at least) 6 ingredients:
+# Blender Margarita, Carbonated Negroni, De La Louisiane, Pind Lady, Vieux Carre
 ```
 
 ## 7. How many ingredients appear in only one cocktail (rare ingredient)?
