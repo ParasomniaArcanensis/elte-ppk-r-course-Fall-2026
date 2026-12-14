@@ -168,6 +168,13 @@ cocktails_clean %>%
 How many different ingredients you will need?
 
 ```{r}
+cocktails_clean %>%
+  select(ingredients) %>%
+  distinct() %>%
+  filter(ingredients != "clarified lime juice or champagne acid") %>%
+  nrow()
+
+#Therefore the number of unique ingredients is 58.
 
 ```
 
