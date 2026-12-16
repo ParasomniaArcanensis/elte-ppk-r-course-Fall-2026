@@ -1,6 +1,6 @@
 ---
 title: 'Assignment 2: Data visualization'
-author: "Tamas Nagy"
+author: "Andras Hoffer"
 output: html_document
 editor_options: 
   chunk_output_type: console
@@ -20,6 +20,11 @@ You will have to create 3 plots based on the datasets and instructions detailed 
 knitr::opts_chunk$set(echo = FALSE)
 library(tidyverse)
 library(tidytuesdayR)
+
+# Load the dataset
+climbing_data <- tt_load("2020-09-22")
+expeditions <- climbing_data$expeditions
+
 ```
 
 ## Task 1: Climbing expeditions
@@ -32,7 +37,38 @@ The 2020-09-22 TidyTueday datasets are about climbing expeditions. From the thre
 
 ```{r}
 
+#Identifying the 15 most frequent peaks:
+expeditions_top15 <- expeditions %>%
+  mutate(peak_name = fct_lump(peak_name, n = 15)) %>%
+
+#There was an unknown peak, filtering it out alongside with "Other"
+  filter(peak_name != "Other" & !is.na(peak_name)) %>%
+
+#Counting expeditions/peaks
+  add_count(peak_name)
+
 ```
+
+```{r}
+# Plotting the 15 most popular peaks by expedition count,
+# ordered by frequency and grouped by season
+ggplot(expeditions_top15, aes(y = fct_reorder(peak_name, n), fill = season)) + 
+  geom_bar() +
+  scale_fill_viridis_d() +
+  labs(
+  title = "The 15 most popular peaks stacked by season of expedition",
+  x = "Number of expeditions",
+  y = NULL) +
+  theme_light() +
+  theme(legend.position = "bottom")
+
+  
+
+```
+
+
+
+
 
 ## Task 2: PhDs awarded
 
