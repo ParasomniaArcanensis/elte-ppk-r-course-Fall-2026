@@ -325,13 +325,61 @@ pain_data_clean %>%
 If based on the assumption tests you decide to drop a predictor variable you should do that here. Create your updated model.
 
 ```{r}
+# Salivary cortisol was removed to reduce multicollinearity.
+# Serum cortisol was retained because the research description
+# indicates that it is a more reliable measure of stress.
 
+# Fit the updated complex regression model
+model_complex_updated <- lm(
+  pain ~ age + sex + STAI_trait + pain_cat +
+    mindfulness + cortisol_serum,
+  data = pain_data_clean
+)
+
+summary(model_complex_updated)
 ```
 
 #### Checking outliers of the updated model
 
 ```{r}
+# Calculate Cook's distance for the updated model
+cook_values_updated <- cooks.distance(model_complex_updated)
 
+# Determine the threshold
+cook_threshold_updated <- 4 / nobs(model_complex_updated)
+
+cook_threshold_updated
+
+# Visualize Cook's distances
+plot(model_complex_updated, which = 4)
+abline(h = cook_threshold_updated, col = "red", lty = 2)
+
+# Identify and investigate potentially influential observations
+pain_data_clean %>%
+  mutate(
+    predicted_pain = fitted(model_complex_updated),
+    std_residual = rstandard(model_complex_updated),
+    leverage = hatvalues(model_complex_updated),
+    cook_distance = cook_values_updated
+  ) %>%
+  filter(cook_distance > cook_threshold_updated) %>%
+  arrange(desc(cook_distance)) %>%
+  select(
+    ID, pain, predicted_pain,
+    std_residual, leverage, cook_distance
+  )
+
+# Nine observations exceeded the Cook's distance
+# threshold of 4/n, compared to twelve in the initial model.
+
+# The maximum Cook's distance was 0.0713, and none of
+# the flagged observations had an absolute standardized
+# residual greater than 3.
+
+# Three of the flagged observations exceeded the leverage
+# threshold of 2p/n, but only slightly.
+
+# No observations were excluded based on these diagnostics.
 ```
 
 #### Checking assumptions of the updated model
@@ -339,25 +387,88 @@ If based on the assumption tests you decide to drop a predictor variable you sho
 Normality assumption
 
 ```{r}
+# Examine the distribution of standardized residuals
+hist(
+  rstandard(model_complex_updated),
+  breaks = 15,
+  main = "Distribution of standardized residuals",
+  xlab = "Standardized residuals"
+)
 
+# Examine the normal Q-Q plot
+plot(model_complex_updated, which = 2)
+
+# Perform the Shapiro-Wilk normality test
+shapiro.test(residuals(model_complex_updated))
+
+# The histogram shows an approximately symmetric,
+# bell-shaped distribution of standardized residuals.
+
+# The Q-Q plot indicates good agreement with the theoretical
+# normal quantiles, with minor deviations in the tails.
+
+# The Shapiro-Wilk test was not statistically significant
+# (W = 0.993, p = 0.612).
+
+# The normality assumption remains adequately met
+# after removing salivary cortisol.
 ```
 
 Linearity assumption
 
 ```{r}
+# Reassess overall linearity
+plot(model_complex_updated, which = 1)
 
+# Reassess linearity for individual predictors
+car::crPlots(model_complex_updated)
+
+# The residuals vs. fitted plot shows minor curvature,
+# but no substantial departure from linearity.
+
+# The component-plus-residual plots indicate approximately
+# linear relationships, with minor deviations for age,
+# trait anxiety, and mindfulness.
+
+# The linearity assumption remains adequately met
+# after removing salivary cortisol.
 ```
 
 Homoscedasticty assumption (homogeneity of variance)
 
 ```{r}
+# Reset the plotting layout
+par(mfrow = c(1, 1))
 
+# Reassess homoscedasticity visually
+plot(model_complex_updated, which = 3)
+
+# Perform the Breusch-Pagan test
+lmtest::bptest(model_complex_updated)
+
+# The Scale-Location plot shows an approximately
+# horizontal trend line.
+
+# The Breusch-Pagan test was not statistically significant
+# (BP = 7.065, df = 6, p = 0.315).
+
+# The homoscedasticity assumption remains adequately met.
 ```
 
 Multicollinearity assumption
 
 ```{r}
+# Reassess multicollinearity after removing salivary cortisol
+car::vif(model_complex_updated)
 
+# After removing salivary cortisol, all VIF values
+# were below the conservative threshold of 3.
+
+# The VIF of serum cortisol decreased from 6.020 to 1.533,
+# indicating that the problematic multicollinearity
+# has been resolved.
+
+# No further predictor removal is considered necessary.
 ```
 
 ## Model comparison
