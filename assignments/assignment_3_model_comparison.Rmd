@@ -156,7 +156,18 @@ pain_data_clean %>%
 In order to test the more complex model for outliers and to test the assumptions first build the model.
 
 ```{r}
+# Convert sex into a factor with female as the reference category
+pain_data_clean <- pain_data_clean %>%
+  mutate(sex = factor(sex, levels = c("female", "male")))
 
+# Fit the initial complex linear regression model
+model_complex <- lm(
+  pain ~ age + sex + STAI_trait + pain_cat + 
+    mindfulness + cortisol_serum + cortisol_saliva,
+  data = pain_data_clean
+)
+
+summary(model_complex)
 ```
 
 #### Checking for influential outliers
@@ -164,7 +175,47 @@ In order to test the more complex model for outliers and to test the assumptions
 Check for outlier values in the model.
 
 ```{r}
+# Calculate Cook's distance
+cook_values <- cooks.distance(model_complex)
 
+# Determine the threshold
+cook_threshold <- 4 / nobs(model_complex)
+
+cook_threshold
+
+# Visualize Cook's distances
+plot(model_complex, which = 4)
+abline(h = cook_threshold, col = "red", lty = 2)
+
+# Identify potentially influential observations
+pain_data_clean %>%
+  mutate(cook_distance = cook_values) %>%
+  filter(cook_distance > cook_threshold) %>%
+  arrange(desc(cook_distance))
+
+# Further investigate potentially influential observations
+pain_data_clean %>%
+  mutate(
+    predicted_pain = fitted(model_complex),
+    std_residual = rstandard(model_complex),
+    leverage = hatvalues(model_complex),
+    cook_distance = cook_values
+  ) %>%
+  filter(cook_distance > cook_threshold) %>%
+  arrange(desc(cook_distance)) %>%
+  select(
+    ID, pain, predicted_pain,
+    std_residual, leverage, cook_distance
+  )
+
+# Twelve observations exceeded the Cook's distance threshold
+# of 4/n. However, the maximum Cook's distance was only 0.0633,
+# and none of these observations had an absolute standardized
+# residual greater than 3.
+
+# Therefore, no observations were excluded at this stage.
+# Their potential influence will be considered when evaluating
+# the final model.
 ```
 
 #### Checking assumptions
@@ -172,19 +223,70 @@ Check for outlier values in the model.
 Check the normality assumption.
 
 ```{r}
+# Examine the distribution of standardized residuals
+hist(
+  rstandard(model_complex),
+  breaks = 15,
+  main = "Distribution of standardized residuals",
+  xlab = "Standardized residuals"
+)
 
+# Examine the normal Q-Q plot
+plot(model_complex, which = 2)
+
+# Perform the Shapiro-Wilk normality test
+shapiro.test(residuals(model_complex))
+
+# The histogram shows an approximately bell-shaped distribution.
+# The Q-Q plot indicates that the standardized residuals
+# closely follow the theoretical normal quantiles,
+# with only minor deviations in the tails.
+
+# The Shapiro-Wilk test was not statistically significant
+# (W = 0.994, p = 0.788).
+
+# Taken together, these findings suggest that the normality
+# assumption is adequately met.
 ```
 
 Check the linearity assumption.
 
 ```{r}
+# Examine the linearity assumption
+plot(model_complex, which = 1)
 
+# Examine linearity for individual continuous predictors
+car::crPlots(model_complex)
+
+# The residuals vs. fitted plot shows a slight curvature,
+# but no substantial systematic deviation from linearity.
+
+# The component-plus-residual plots indicate approximately
+# linear relationships for the continuous predictors,
+# with minor deviations for age and mindfulness.
+
+# Overall, the linearity assumption appears to be adequately
+# met, and no model modifications are considered necessary
+# at this stage.
 ```
 
 Check the homoscedasticty assumption (homogeneity of variance).
 
 ```{r}
+# Examine homoscedasticity visually
+plot(model_complex, which = 3)
 
+# Perform the Breusch-Pagan test
+lmtest::bptest(model_complex)
+
+# The Scale-Location plot shows a relatively horizontal
+# trend line, with a slight decrease at higher fitted values.
+
+# The Breusch-Pagan test was not statistically significant
+# (BP = 6.763, df = 7, p = 0.454).
+
+# Overall, the homoscedasticity assumption appears
+# to be adequately met.
 ```
 
 Check the multicollinearity assumption.
@@ -196,7 +298,26 @@ https://statisticalhorizons.com/multicollinearity
 http://blog.minitab.com/blog/understanding-statistics/handling-multicollinearity-in-regression-analysis
 
 ```{r}
+# Examine multicollinearity using variance inflation factors
+car::vif(model_complex)
 
+# Examine correlations between continuous predictors
+pain_data_clean %>%
+  select(
+    age, STAI_trait, pain_cat, mindfulness,
+    cortisol_serum, cortisol_saliva
+  ) %>%
+  cor() %>%
+  round(3)
+
+# Both cortisol measures exceeded the VIF threshold of 5
+# (serum = 6.020, saliva = 6.595).
+
+# Furthermore, serum and salivary cortisol showed a very
+# strong positive correlation (r = 0.908).
+
+# These findings indicate substantial multicollinearity
+# between the two cortisol measures.
 ```
 
 ### Making decision based on model diagnostics
