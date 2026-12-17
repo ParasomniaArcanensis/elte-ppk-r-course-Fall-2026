@@ -62,13 +62,7 @@ ggplot(expeditions_top15, aes(y = fct_reorder(peak_name, n), fill = season)) +
   theme_light() +
   theme(legend.position = "bottom")
 
-  
-
 ```
-
-
-
-
 
 ## Task 2: PhDs awarded
 
@@ -81,8 +75,38 @@ Notes:
 -   The line size is 1.2, the colors are from the brewer "Dark2" palette. The theme is set to minimal.
 
 ```{r}
+# Load the dataset
+phd_data <- tt_load("2019-02-19")
+phd_by_field <- phd_data$phd_by_field
+```
+
+```{r}
+# Aggregate PhD counts by broad field and year (while 
+#paying attention to na values)
+phd_summary <- phd_by_field %>%
+  group_by(year, broad_field) %>%
+  summarize(total_phds = sum(n_phds, na.rm = TRUE),
+            .groups = "drop")
+```
+
+```{r}
+# Plot PhD counts over time by broad field
+ggplot(phd_summary, aes(x = year, y = total_phds,
+                        color = broad_field)) +
+  geom_line(linewidth = 1.2) +
+  scale_x_continuous(breaks = scales::pretty_breaks()) +
+  scale_y_continuous(labels = scales::comma_format()) +
+  scale_color_brewer(palette = "Dark2") +
+  theme_minimal() +
+  labs(
+  title = "Number of awarded Ph.D.-s in the US by year",
+  x = NULL,
+  y = NULL,
+  color = "Broad field"
+)
 
 ```
+
 
 ## Task 3: Commute in the US
 
