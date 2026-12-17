@@ -1,6 +1,6 @@
 ---
 title: "Assignment 3: Model comparison"
-author: "Marton Kovacs"
+author: "Andras Hoffer"
 output: html_document
 editor_options: 
   chunk_output_type: console
@@ -59,7 +59,11 @@ In your discussion of the findings, briefly interpret the results of the above a
 Read the dataset used in this assignment. Pay attention to the extension of the datafile.
 
 ```{r}
+library(tidyverse)
+library(readxl)
 
+# Load the dataset
+pain_data <- read_excel("data/assignment_3_dataset.xlsx")
 ```
 
 ## Data and model diagnostics 
@@ -69,7 +73,46 @@ Read the dataset used in this assignment. Pay attention to the extension of the 
 Run an exploratory data analysis (EDA) to investigate the dataset.
 
 ```{r}
+# Exploratory data analysis
+dim(pain_data)
+glimpse(pain_data)
+summary(pain_data)
 
+# Examine categorical values
+pain_data %>%
+  count(sex)
+
+# Check for missing values
+colSums(is.na(pain_data))
+
+# Check for duplicate participant IDs
+pain_data %>%
+  count(ID) %>%
+  filter(n > 1)
+
+# Count values outside the expected ranges
+pain_data %>%
+  summarize(
+    invalid_pain = sum(pain < 0 | pain > 10, na.rm = TRUE),
+    invalid_age = sum(age < 18, na.rm = TRUE),
+    invalid_STAI = sum(STAI_trait < 20 | STAI_trait > 80, na.rm = TRUE),
+    invalid_pain_cat = sum(pain_cat < 0 | pain_cat > 52, na.rm = TRUE),
+    invalid_mindfulness = sum(mindfulness < 1 | mindfulness > 6, na.rm = TRUE),
+    invalid_serum = sum(cortisol_serum < 0, na.rm = TRUE),
+    invalid_saliva = sum(cortisol_saliva < 0, na.rm = TRUE)
+  )
+# Identify observations containing invalid or inconsistent values
+pain_data %>%
+  filter(
+    pain < 0 | pain > 10 |
+    age < 18 |
+    STAI_trait < 20 | STAI_trait > 80 |
+    pain_cat < 0 | pain_cat > 52 |
+    mindfulness < 1 | mindfulness > 6 |
+    cortisol_serum < 0 |
+    cortisol_saliva < 0 |
+    !sex %in% c("female", "male")
+  )
 ```
 
 #### Correct coding errors
@@ -77,7 +120,34 @@ Run an exploratory data analysis (EDA) to investigate the dataset.
 If you find values in the dataset during the EDA, that are not correct based on the provided descriptions of the variables of the dataset please correct them here.
 
 ```{r}
+# The previous data diagnostics revealed three coding errors:
+# - "woman" instead of "female"
+# - An invalid pain score (50)
+# - An invalid mindfulness score (6.22)
 
+# "woman" can be safely recoded as "female".
+# However, the two observations with invalid numerical scores
+# will be excluded because their correct values cannot be
+# reliably determined.
+
+pain_data_clean <- pain_data %>%
+  mutate(
+    sex = case_when(
+      sex == "woman" ~ "female",
+      TRUE ~ sex
+    )
+  ) %>%
+  filter(
+    pain >= 0 & pain <= 10,
+    mindfulness >= 1 & mindfulness <= 6
+  )
+
+# Verify the corrections
+dim(pain_data_clean)
+summary(pain_data_clean)
+
+pain_data_clean %>%
+  count(sex)
 ```
 
 ### Model diagnostics
