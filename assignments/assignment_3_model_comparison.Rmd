@@ -476,18 +476,126 @@ car::vif(model_complex_updated)
 Create the simple model and get the results of the model that needs to be reported based on the What to report section.
 
 ```{r}
+# Fit the simple linear regression model
+model_simple <- lm(
+  pain ~ age + sex,
+  data = pain_data_clean
+)
 
+# Examine model results
+summary(model_simple)
+
+# Calculate standardized regression coefficients
+beta_simple <- c(
+  NA,
+  coef(model_simple)["age"] *
+    sd(pain_data_clean$age) / sd(pain_data_clean$pain),
+  coef(model_simple)["sexmale"] *
+    sd(as.numeric(pain_data_clean$sex == "male")) /
+    sd(pain_data_clean$pain)
+)
+
+# Create a regression coefficient table
+broom::tidy(model_simple, conf.int = TRUE) %>%
+  mutate(Beta = beta_simple) %>%
+  select(
+    Predictor = term,
+    B = estimate,
+    CI_lower = conf.low,
+    CI_upper = conf.high,
+    Beta,
+    p = p.value
+  ) %>%
+  mutate(p = format.pval(p, digits = 3, eps = 0.001)) %>%
+  knitr::kable(digits = 3)
 ```
 
 Create the more complex model based on the results of the model diagnostics. Also, get the results that needs to be reported based on the What to report section.
 
 ```{r}
+# Fit the final complex linear regression model
+model_complex_updated <- lm(
+  pain ~ age + sex + STAI_trait + pain_cat +
+    mindfulness + cortisol_serum,
+  data = pain_data_clean
+)
 
+# Examine model results
+summary(model_complex_updated)
+
+# Calculate standardized regression coefficients
+beta_complex <- c(
+  NA,
+  coef(model_complex_updated)["age"] *
+    sd(pain_data_clean$age) / sd(pain_data_clean$pain),
+  coef(model_complex_updated)["sexmale"] *
+    sd(as.numeric(pain_data_clean$sex == "male")) /
+    sd(pain_data_clean$pain),
+  coef(model_complex_updated)["STAI_trait"] *
+    sd(pain_data_clean$STAI_trait) / sd(pain_data_clean$pain),
+  coef(model_complex_updated)["pain_cat"] *
+    sd(pain_data_clean$pain_cat) / sd(pain_data_clean$pain),
+  coef(model_complex_updated)["mindfulness"] *
+    sd(pain_data_clean$mindfulness) / sd(pain_data_clean$pain),
+  coef(model_complex_updated)["cortisol_serum"] *
+    sd(pain_data_clean$cortisol_serum) / sd(pain_data_clean$pain)
+)
+
+# Create a regression coefficient table
+broom::tidy(model_complex_updated, conf.int = TRUE) %>%
+  mutate(Beta = beta_complex) %>%
+  select(
+    Predictor = term,
+    B = estimate,
+    CI_lower = conf.low,
+    CI_upper = conf.high,
+    Beta,
+    p = p.value
+  ) %>%
+  mutate(p = format.pval(p, digits = 3, eps = 0.001)) %>%
+  knitr::kable(digits = 3)
 ```
+
+The regression equation of the final complex model is:
+
+$$
+Y = 1.945 - 0.034 \times Age + 0.316 \times Sex
+- 0.013 \times STAI + 0.083 \times PainCat
+- 0.136 \times Mindfulness + 0.543 \times Cortisol
+$$
+
+Y represents predicted postoperative pain.
+Sex was dummy-coded (female = 0, male = 1).
+Cortisol refers to serum cortisol.
 
 Compare the two models.
 
 ```{r}
+# Compare explained variance
+r2_simple <- summary(model_simple)$r.squared
+r2_complex <- summary(model_complex_updated)$r.squared
 
+delta_r2 <- r2_complex - r2_simple
+
+r2_simple
+r2_complex
+delta_r2
+
+# Compare Akaike information criterion
+AIC(model_simple, model_complex_updated)
+
+# Compare nested models using an F-test
+anova(model_simple, model_complex_updated, test = "F")
 ```
 
+## Discussion
+
+The simple model, including age and sex as predictors, explained 8.04% of the variance in postoperative pain (adjusted R² = 0.069). The model was statistically significant, F(2, 155) = 6.777, p = 0.002.
+
+Following the model diagnostics, salivary cortisol was excluded due to substantial multicollinearity with serum cortisol. The final complex model explained 33.81% of the variance in postoperative pain (adjusted R² = 0.312) and was statistically significant, F(6, 151) = 12.85, p < 0.001.
+
+The inclusion of psychological and hormonal predictors substantially increased the explained variance (ΔR² = 0.258). The model comparison indicated a statistically significant improvement in model fit, F(4, 151) = 14.695, p < 0.001. Furthermore, the AIC decreased from 572.477 to 528.530, supporting the preference for the complex model.
+
+In the final complex model, pain catastrophizing and serum cortisol were significant positive predictors of postoperative pain. Interestingly, age was a significant negative predictor in the simple model but was no longer statistically significant after including the psychological and hormonal predictors.
+
+Overall, the findings suggest that psychological and hormonal measures provide substantial additional information about postoperative pain beyond some basic demographic characteristics alone. Of course, based on the present analysis, causality cannot be established between the predictors and the outcome variable.
