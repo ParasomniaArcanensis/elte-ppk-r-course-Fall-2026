@@ -61,9 +61,12 @@ Read the datasets used in this assignment. Pay attention to the extensions of th
 ```{r}
 library(haven)
 
-# Load both datasets
-pain_data_A <- read_sav("data/assignment_4_dataset_A.sav")
-pain_data_B <- read_sav("data/assignment_4_dataset_B.sav")
+data_dir <- if (dir.exists("data")) "data" else "../data"
+
+pain_data_A <- read_sav(file.path(data_dir, "assignment_4_dataset_A.sav"))
+
+pain_data_B <- read_sav(file.path(data_dir, "assignment_4_dataset_B.sav"))
+
 ```
 
 ## Exploratory data analysis
@@ -293,11 +296,70 @@ variance_table <- data.frame(
 knitr::kable(variance_table, digits = 3)
 ```
 
+## Predicting pain in dataset B
 
+```{r}
+# Predict pain in dataset B using the fitted model
+predictions_B <- predict(
+  model_mixed,
+  newdata = pain_data_B_clean,
+  re.form = NA
+)
 
+head(predictions_B)
 
+# Compare observed and predicted pain scores
+prediction_results_B <- pain_data_B_clean %>%
+  mutate(
+    predicted_pain = predictions_B,
+    residual = pain - predicted_pain
+  )
 
+prediction_results_B %>%
+  select(ID, hospital, pain, predicted_pain, residual) %>%
+  head(10)
+```
 
+## Calculate R-squared in dataset B
 
+```{r}
+# Calculate residual sum of squares
+RSS_B <- sum(prediction_results_B$residual^2)
 
+RSS_B
+
+# Calculate total sum of squares
+TSS_B <- sum((pain_data_B_clean$pain -
+                mean(pain_data_B_clean$pain))^2)
+
+TSS_B
+
+# Calculate out-of-sample R-squared
+r2_B <- 1 - (RSS_B / TSS_B)
+
+r2_B
+
+# Compare R-squared values across datasets
+r2_comparison <- data.frame(
+  Dataset = c("A", "A", "B"),
+  Measure = c(
+    "Marginal R-squared",
+    "Conditional R-squared",
+    "Out-of-sample R-squared"
+  ),
+  R_squared = c(r2_marginal, r2_conditional, r2_B)
+)
+
+knitr::kable(r2_comparison, digits = 3)
+```
+
+## Discussion
+
+The marginal and conditional R-squared values were 0.317 and 0.436, respectively. Thus, the fixed effects explained approximately 32% of the variance in postoperative pain, while taking into account the random intercept of hospitals increased this proportion to approximately 44%.
+
+Interestingly, the R-squared obtained on dataset B (0.350) was slightly higher than the marginal R-squared obtained on dataset A. Considering that the model was not re-trained on dataset B and that the patients were recruited from different hospitals, this suggests relatively good generalizability of the model within the simulated data. The R-squared obtained on dataset B was lower than the conditional R-squared obtained on dataset A, which may partly be explained by the fact that hospital-specific random intercepts were not available for the new hospitals. However, the R-squared values obtained on datasets A and B were calculated differently, which should be taken into account when interpreting these differences.
+
+When comparing the regression coefficients with those obtained in Assignment 3, serum cortisol remained a significant positive predictor of postoperative pain. Age and mindfulness became significant negative predictors, whereas pain catastrophizing was no longer statistically significant. The regression coefficients for sex and serum cortisol were relatively similar between the two studies. Larger differences were observed for mindfulness and pain catastrophizing. Nevertheless, the corresponding confidence intervals overlapped for all predictors. Statistical significance in the mixed model was assessed based on whether the 95% Wald confidence intervals excluded zero.
+
+Although the statistical significance of some predictors differed between the two studies, this does not necessarily mean that their regression coefficients differed significantly. No formal statistical test was performed to assess these differences. It is also difficult to determine whether these differences are related to the inclusion of the random intercept or simply to the differences between the two samples.
 
