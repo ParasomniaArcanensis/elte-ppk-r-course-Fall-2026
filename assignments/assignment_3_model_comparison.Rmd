@@ -63,7 +63,9 @@ library(tidyverse)
 library(readxl)
 
 # Load the dataset
-pain_data <- read_excel("data/assignment_3_dataset.xlsx")
+data_dir <- if (dir.exists("data")) "data" else "../data"
+
+pain_data <- read_excel(file.path(data_dir, "assignment_3_dataset.xlsx"))
 ```
 
 ## Data and model diagnostics 
